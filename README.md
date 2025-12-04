@@ -1,36 +1,126 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next.js + Bun Testing Starter
 
-## Getting Started
+This project demonstrates how to set up and run **blazing fast tests** for a Next.js application using [Bun's native test runner](https://bun.sh/docs/test/test-runner), **Happy DOM**, and **React Testing Library**.
 
-First, run the development server:
+It serves as a reference for configuring a modern, lightweight testing environment without the overhead of Jest or Vitest.
+
+## 🚀 Features
+
+- **Next.js 16+** (App Router)
+- **Bun** as the package manager and runtime.
+- **Bun Test**: Native, high-performance test runner.
+- **Happy DOM**: A lightweight JavaScript implementation of the DOM, much faster than JSDOM.
+- **React Testing Library**: For testing React components in a way that resembles how users use your app.
+- **TypeScript**: Fully typed environment.
+
+## 🛠️ Getting Started
+
+### Prerequisites
+
+Ensure you have [Bun](https://bun.sh/) installed on your machine.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
+curl -fsSL https://bun.sh/install | bash
+```
+
+### Installation
+
+Install the dependencies:
+
+```bash
+bun install
+```
+
+### Running the Development Server
+
+```bash
 bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🧪 Testing Guide
 
-## Learn More
+This project is configured to run tests using `bun test`.
 
-To learn more about Next.js, take a look at the following resources:
+### Running Tests
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+To run all tests:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+bun test
+```
 
-## Deploy on Vercel
+To run tests in watch mode (re-runs on file save):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+bun test --watch
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### How It Works
+
+We avoid installing heavy test runners like Jest. Instead, we use Bun's built-in capabilities. Here is the breakdown of the configuration:
+
+#### 1. Configuration (`bunfig.toml`)
+This file tells Bun what to load before running tests. We preload our setup files here.
+
+```toml
+[test]
+preload = ["./happydom.ts", "./testing-library.ts"]
+```
+
+#### 2. Browser Environment (`happydom.ts`)
+Since Bun is a server-side runtime, it doesn't have a `window` or `document`. We use `happy-dom` to simulate a browser environment so React components can render.
+
+```typescript
+import { GlobalRegistrator } from "@happy-dom/global-registrator";
+GlobalRegistrator.register();
+```
+
+#### 3. Test Setup (`testing-library.ts`)
+This file connects **React Testing Library** with **Bun Test**.
+- It extends Bun's `expect` with DOM-specific matchers (like `toBeInTheDocument` or `toHaveTextContent`) from `@testing-library/jest-dom`.
+- It automatically cleans up the DOM after each test.
+
+#### 4. TypeScript Support (`matchers.d.ts`)
+A declaration file to ensure TypeScript recognizes the extra matchers added to `expect`.
+
+### Writing a Test
+
+Create a file ending in `.test.tsx` (e.g., `src/tests/MyComponent.test.tsx`).
+
+```tsx
+import { render, screen } from "@testing-library/react";
+import { describe, it, expect } from "bun:test";
+import MyComponent from "@/components/MyComponent";
+
+describe("MyComponent", () => {
+  it("renders correctly", () => {
+    render(<MyComponent />);
+    
+    const element = screen.getByText("Hello World");
+    expect(element).toBeInTheDocument();
+  });
+});
+```
+
+## 📂 Project Structure
+
+```
+├── bunfig.toml          # Bun configuration (test preload)
+├── happydom.ts          # Browser simulation setup
+├── testing-library.ts   # Jest-DOM matchers and cleanup setup
+├── matchers.d.ts        # TypeScript definitions for matchers
+├── src/
+│   ├── app/             # Next.js App Router
+│   └── tests/           # Test files
+└── package.json
+```
+
+## 📚 Learn More
+
+- [Bun Test Documentation](https://bun.sh/docs/test/test-runner)
+- [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
+- [Happy DOM](https://github.com/capricorn86/happy-dom)
